@@ -89,7 +89,25 @@ def main() -> None:
                     "--disable-renderer-backgrounding",
                     "--disable-ipc-flooding-protection",
                 ]
-            browser = p.chromium.launch(headless=True, args=launch_args)
+
+            # Proxy support (needed in China to reach Amazon.co.jp)
+            proxy_url = (
+                os.environ.get("CRAWLER_PROXY")
+                or os.environ.get("HTTPS_PROXY")
+                or os.environ.get("https_proxy")
+                or os.environ.get("HTTP_PROXY")
+                or os.environ.get("http_proxy")
+                or os.environ.get("ALL_PROXY")
+                or os.environ.get("all_proxy")
+            )
+            launch_kwargs = {"headless": True}
+            if launch_args:
+                launch_kwargs["args"] = launch_args
+            if proxy_url:
+                launch_kwargs["proxy"] = {"server": proxy_url}
+                emit({"type": "log", "msg": f"  使用代理: {proxy_url}"})
+
+            browser = p.chromium.launch(**launch_kwargs)
             ctx = browser.new_context(
                 user_agent=ua,
                 locale="ja-JP",

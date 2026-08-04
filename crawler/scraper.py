@@ -62,6 +62,10 @@ def search_sellers_sync(page, keyword: str, max_pages: int = 2, max_products: in
     """
     Search Amazon Japan for *keyword*, return list of seller IDs.
 
+    Two-step process (matches original crawler logic):
+      1. Search → collect ASINs (product IDs) from result pages
+      2. Visit each product page → extract seller IDs
+
     Args:
         page: Playwright Page (sync)
         keyword: search keyword
@@ -71,7 +75,8 @@ def search_sellers_sync(page, keyword: str, max_pages: int = 2, max_products: in
     """
     from playwright.sync_api import TimeoutError as PWTimeout
 
-    seller_ids = set()
+    # ── Step 1: Collect ASINs from search results ──
+    asins = set()
     for pg in range(1, max_pages + 1):
         url = f"{AMAZON_JP_BASE}/s?k={quote_plus(keyword)}&page={pg}"
         try:
@@ -92,14 +97,26 @@ def search_sellers_sync(page, keyword: str, max_pages: int = 2, max_products: in
             page.evaluate("window.scrollBy(0, window.innerHeight * 1.5)")
             time.sleep(random.uniform(0.3, 0.6))
 
-        ids = page.evaluate(EXTRACT_SELLERS_FROM_SEARCH_JS)
-        before = len(seller_ids)
-        seller_ids.update(ids)
+        page_asins = page.evaluate(EXTRACT_ASINS_JS)
+        asins.update(page_asins)
         if log:
-            log(f"  Page {pg}: +{len(ids)} sellers (total {len(seller_ids)})")
+            log(f"  Page {pg}: +{len(page_asins)} ASINs (total {len(asins)})")
 
+    if log:
+        log(f"  搜索到 {len(asins)} 个商品，开始提取卖家ID...")
+
+    # ── Step 2: Visit product pages to extract seller IDs ──
+    seller_ids = set()
+    for i, asin in enumerate(asins, 1):
         if len(seller_ids) >= max_products:
             break
+        ids = extract_seller_ids_sync(page, asin)
+        before = len(seller_ids)
+        seller_ids.update(ids)
+        if log and ids:
+            log(f"  Product {i}/{len(asins)} ({asin}): +{len(ids)} sellers (total {len(seller_ids)})")
+        elif log and i % 5 == 0:
+            log(f"  Product {i}/{len(asins)} ({asin}): no sellers found")
 
     return list(seller_ids)[:max_products]
 
@@ -141,11 +158,12 @@ def extract_seller_ids_sync(page, asin: str) -> List[str]:
 
 async def search_sellers_async(page, keyword: str, max_pages: int = 2, max_products: int = 25,
                                log=None) -> List[str]:
-    """Async version of search_sellers_sync."""
+    """Async version of search_sellers_sync. Two-step: ASINs → seller IDs."""
     import asyncio
     from playwright.async_api import TimeoutError as PWTimeout
 
-    seller_ids = set()
+    # ── Step 1: Collect ASINs from search results ──
+    asins = set()
     for pg in range(1, max_pages + 1):
         url = f"{AMAZON_JP_BASE}/s?k={quote_plus(keyword)}&page={pg}"
         try:
@@ -165,14 +183,25 @@ async def search_sellers_async(page, keyword: str, max_pages: int = 2, max_produ
             await page.evaluate("window.scrollBy(0, window.innerHeight * 1.5)")
             await asyncio.sleep(random.uniform(0.3, 0.6))
 
-        ids = await page.evaluate(EXTRACT_SELLERS_FROM_SEARCH_JS)
-        before = len(seller_ids)
-        seller_ids.update(ids)
+        page_asins = await page.evaluate(EXTRACT_ASINS_JS)
+        asins.update(page_asins)
         if log:
-            log(f"  Page {pg}: +{len(ids)} sellers (total {len(seller_ids)})")
+            log(f"  Page {pg}: +{len(page_asins)} ASINs (total {len(asins)})")
 
+    if log:
+        log(f"  搜索到 {len(asins)} 个商品，开始提取卖家ID...")
+
+    # ── Step 2: Visit product pages to extract seller IDs ──
+    seller_ids = set()
+    for i, asin in enumerate(asins, 1):
         if len(seller_ids) >= max_products:
             break
+        ids = await extract_seller_ids_async(page, asin)
+        seller_ids.update(ids)
+        if log and ids:
+            log(f"  Product {i}/{len(asins)} ({asin}): +{len(ids)} sellers (total {len(seller_ids)})")
+        elif log and i % 5 == 0:
+            log(f"  Product {i}/{len(asins)} ({asin}): no sellers found")
 
     return list(seller_ids)[:max_products]
 

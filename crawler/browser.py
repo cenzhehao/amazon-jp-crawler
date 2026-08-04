@@ -49,12 +49,42 @@ def _browser_context_kwargs(ua: str | None = None) -> dict:
     }
 
 
+def _get_proxy() -> dict | None:
+    """
+    Detect proxy from environment variables.
+
+    Priority:
+      1. CRAWLER_PROXY  (explicit, e.g. "http://127.0.0.1:7897")
+      2. HTTPS_PROXY / https_proxy
+      3. HTTP_PROXY  / http_proxy
+      4. ALL_PROXY   / all_proxy
+
+    Returns None if no proxy is set (e.g. on Render cloud).
+    """
+    proxy_url = (
+        os.environ.get("CRAWLER_PROXY")
+        or os.environ.get("HTTPS_PROXY")
+        or os.environ.get("https_proxy")
+        or os.environ.get("HTTP_PROXY")
+        or os.environ.get("http_proxy")
+        or os.environ.get("ALL_PROXY")
+        or os.environ.get("all_proxy")
+    )
+    if proxy_url:
+        return {"server": proxy_url}
+    return None
+
+
 def _launch_kwargs() -> dict:
-    """Chromium launch kwargs with memory optimization flags."""
+    """Chromium launch kwargs with memory optimization flags and proxy."""
     kwargs = {"headless": True}
     # Always use low-memory args in containers (Render, Docker, etc.)
     if os.environ.get("RENDER") or os.environ.get("DOCKER"):
         kwargs["args"] = LOW_MEM_ARGS
+    # Proxy support (needed in China to reach Amazon.co.jp)
+    proxy = _get_proxy()
+    if proxy:
+        kwargs["proxy"] = proxy
     return kwargs
 
 

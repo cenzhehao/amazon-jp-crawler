@@ -93,9 +93,39 @@ def main_app():
     st.markdown("搜索 **Amazon.co.jp**，自动筛选客服电话以 **+86** 开头的中国卖家信息")
     st.markdown("---")
 
+    # ── Proxy auto-detection ──
+    # In China, Amazon.co.jp requires a proxy. Auto-detect common local proxy ports.
+    detected_proxy = os.environ.get("CRAWLER_PROXY", "")
+    is_cloud = bool(os.environ.get("RENDER") or os.environ.get("DOCKER"))
+    if not detected_proxy and not is_cloud:
+        # Try common proxy ports (Clash, V2Ray, etc.)
+        import socket
+        for port in [7897, 7890, 1080, 10809]:
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    s.settimeout(0.5)
+                    if s.connect_ex(("127.0.0.1", port)) == 0:
+                        detected_proxy = f"http://127.0.0.1:{port}"
+                        break
+            except Exception:
+                pass
+
     # ── Sidebar ──
     with st.sidebar:
         st.header("⚙️ 高级设置")
+
+        # Proxy setting (only show locally, not on cloud)
+        if not is_cloud:
+            proxy_input = st.text_input(
+                "代理地址",
+                value=detected_proxy,
+                help="国内访问 Amazon.co.jp 需要代理。已自动检测本地代理端口。",
+            )
+            if proxy_input:
+                detected_proxy = proxy_input
+            elif detected_proxy:
+                st.warning("⚠️ 未设置代理，国内可能无法访问 Amazon.co.jp")
+
         max_pages = st.slider(
             "搜索页数", min_value=1, max_value=5, value=2,
             help="每个关键词搜索多少页结果（越多越全但越慢）",
@@ -204,6 +234,9 @@ def main_app():
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
+        # Pass proxy to crawler subprocess (needed in China for Amazon.co.jp)
+        if detected_proxy:
+            env["CRAWLER_PROXY"] = detected_proxy
 
         # UI containers
         st.markdown("---")
