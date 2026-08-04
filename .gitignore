@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Playwright
+playwright-report/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Crawler output (results contain sensitive seller data)
+results/
+*.xlsx
+*.csv
+
+# Logs
+*.log
+*.err.log
+streamlit*.log
+tunnel*.log
+serveo*.log
+sv*.log
+
+# Streamlit
+.streamlit/
+
+# Environment
+.env
+
+# WorkBuddy internal
+.workbuddy/
+
+# Temporary deployment scripts
+_deploy.py
+
+# Deprecated/old scripts (replaced by batch_crawl.py + crawler/ package)
+batch_100.py
+batch_hair_iron.py
+batch_parallel.py
+batch_parallel2.py
+batch_optimized.py
+merge_final.py
+merge_results.py
+probe_seller.py
+probe_full_profile.py
+probe_product.py
+label_and_merge.py
+label_batch1.py
+amazon_jp_scraper.py
+
+# Internal docs (not needed for deployment)
+效率优化指南.md

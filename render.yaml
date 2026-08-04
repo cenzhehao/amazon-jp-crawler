@@ -1,0 +1,18 @@
+# Render.com deployment configuration
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: amazon-jp-crawler
+    runtime: docker
+    plan: free
+    healthCheckPath: /_stcore/health
+    autoDeploy: true
+    envVars:
+      - key: CRAWLER_PASSWORD
+        value: amazon86
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHONIOENCODING
+        value: utf-8
+      - key: RENDER
+        value: "1"

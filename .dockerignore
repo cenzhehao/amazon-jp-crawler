@@ -1,0 +1,54 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Git
+.git/
+.gitignore
+
+# Runtime data (regenerated in container)
+results/*.json
+results/*.xlsx
+results/*.csv
+
+# Logs
+*.log
+*.err.log
+streamlit*.log
+tunnel*.log
+serveo*.log
+sv*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tests (not needed in production image)
+tests/
+pytest.ini
+conftest.py
+
+# Old deprecated scripts (replaced by batch_crawl.py)
+batch_100.py
+batch_parallel.py
+batch_parallel2.py
+batch_optimized.py
+merge_final.py
+probe_seller.py
+label_and_merge.py
+
+# Docs not needed at runtime
+效率优化指南.md
+代码审查报告.md
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose.yml
