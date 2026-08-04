@@ -29,11 +29,7 @@ ENV RENDER=1
 ENV PORT=7860
 
 # ── Expose port ──
-EXPOSE ${PORT}
-
-# ── Health check (uses PORT env var) ──
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-    CMD curl -f http://localhost:${PORT}/_stcore/health || exit 1
+EXPOSE 7860
 
 # ── Run Streamlit (shell form for $PORT expansion) ──
 CMD streamlit run app.py \
